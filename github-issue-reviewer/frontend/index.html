@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub Issue Reviewer · Agent Benchmark</title>
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      background: #0f1115;
+      color: #e6e6e6;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    .sub { color: #8a93a2; margin: 0 0 24px; font-size: 14px; }
+
+    .field { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+    input[type="text"] {
+      flex: 1; min-width: 280px;
+      background: #171b22; color: #e6e6e6;
+      border: 1px solid #2b2f3a; border-radius: 8px;
+      padding: 10px 12px; font-size: 14px;
+    }
+    input[type="text"]:focus { outline: none; border-color: #1b6ef3; }
+
+    button {
+      font-size: 14px; padding: 10px 18px; border-radius: 8px;
+      border: 1px solid #2b2f3a; background: #1b6ef3; color: #fff;
+      cursor: pointer; transition: opacity .15s ease;
+    }
+    button:hover { opacity: .9; }
+    button:disabled { opacity: .5; cursor: progress; }
+    button.secondary { background: #262b36; }
+
+    .agents { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+    .agent-pick {
+      display: flex; align-items: center; gap: 8px;
+      background: #171b22; border: 1px solid #2b2f3a; border-radius: 8px;
+      padding: 8px 12px; font-size: 13px; cursor: pointer; user-select: none;
+    }
+    .agent-pick.off { opacity: .5; }
+    .agent-pick input { accent-color: #1b6ef3; }
+    .badge { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: #262b36; color: #8a93a2; }
+    .badge.impl { background: #12331f; color: #5bd67f; }
+    .badge.stub { background: #33270f; color: #f0a13a; }
+    .loc { color: #6a7382; font-size: 11px; }
+
+    .status { font-size: 13px; color: #8a93a2; min-height: 20px; margin: 16px 0; }
+    .status.done { color: #5bd67f; }
+    .status.err { color: #f06a6a; }
+    .spinner {
+      display: inline-block; width: 13px; height: 13px;
+      border: 2px solid #444; border-top-color: #1b6ef3; border-radius: 50%;
+      animation: spin .7s linear infinite; vertical-align: -2px; margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .issue-card {
+      background: #12151c; border: 1px solid #20242e; border-radius: 10px;
+      padding: 14px 16px; margin-bottom: 20px; font-size: 14px;
+    }
+    .issue-card a { color: #6ea8ff; text-decoration: none; }
+    .issue-card .muted { color: #8a93a2; font-size: 13px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+    .card {
+      background: #12151c; border: 1px solid #20242e; border-radius: 10px;
+      padding: 14px 16px; display: flex; flex-direction: column; min-height: 120px;
+    }
+    .card h3 { margin: 0 0 2px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .card .meta { color: #8a93a2; font-size: 12px; margin-bottom: 10px; }
+    .trace { flex: 1; font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .trace .ev { padding: 2px 0; border-bottom: 1px solid #191d26; color: #b9c1cd; }
+    .trace .ev .k { color: #6a7382; }
+    .trace .ev.tool .k { color: #6ea8ff; }
+    .trace .ev.verdict .k { color: #5bd67f; }
+    .trace .ev.error { color: #f06a6a; }
+    .verdict {
+      margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+      background: #12331f22; border: 1px solid #234a30; font-size: 13px;
+    }
+    .verdict.none { background: #33270f22; border-color: #4a3a20; }
+    .verdict code { background: #0d1926; padding: 1px 6px; border-radius: 5px; color: #6ea8ff; }
+    .metrics { margin-top: 10px; display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: #8a93a2; }
+    .metrics b { color: #e6e6e6; font-weight: 600; }
+    .cfg { font-size: 12px; color: #6a7382; margin-top: 24px; }
+    .cfg code { color: #8a93a2; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>GitHub Issue Reviewer · Agent Benchmark</h1>
+    <p class="sub">Paste a GitHub issue URL, pick one or more agent frameworks, and watch each one investigate live.</p>
+
+    <div class="field">
+      <input id="issueUrl" type="text"
+             placeholder="https://github.com/owner/repo/issues/123"
+             value="" />
+      <button id="runBtn">Run Review</button>
+    </div>
+
+    <div id="agents" class="agents"><span class="muted">Loading agents…</span></div>
+
+    <div id="status" class="status">Backend: <span id="apiBase"></span></div>
+
+    <div id="issueCard"></div>
+    <div id="grid" class="grid"></div>
+
+    <p class="cfg">
+      API base is <code id="apiBaseCfg"></code>. Override with
+      <code>?api=http://host:port</code> in the URL if your backend runs elsewhere.
+    </p>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

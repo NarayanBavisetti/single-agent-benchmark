@@ -1,0 +1,60 @@
+# ---- Secrets / environment ----
+# Never commit real credentials. .env.example is fine and stays tracked.
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets.json
+.venv
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---- Virtual environments ----
+.venv/
+venv/
+env/
+ENV/
+
+# ---- Node / frontend ----
+node_modules/
+.next/
+out/
+.turbo/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---- Editors / IDEs ----
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ---- OS junk ----
+.DS_Store
+Thumbs.db
+
+# ---- Logs / local scratch ----
+*.log
+*.local
+tmp/
+.cache/
+
+# ---- Benchmark answer key ----
+# The ground truth must never be committed — agents are meant to discover it.
+GROUND_TRUTH.md
